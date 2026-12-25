@@ -4,7 +4,7 @@ const pl=document.documentElement.lang==='pl', $=s=>document.querySelector(s);
 const api='https://clearvision-giveaway-prod.arturteam1.workers.dev/bogo-claim';
 const names={CV02:'CV02 Split Max',CV03:'CV03 Split Focus',CV05:'CV05 Edge'};
 const msg={
- ready:pl?'Wybierz CV06 Side lub CV07 Glow i wpisz numer płatnego zakupu. Dostępność promocji potwierdzimy przy zgłoszeniu.':'Select CV06 Side or CV07 Glow and enter your paid purchase order. Promotion availability is checked when you submit.',
+ ready:pl?'Wybierz CV06 Side, CV07 Glow lub CV08 Hybrid i wpisz numer płatnego zakupu. Dostępność promocji potwierdzimy przy zgłoszeniu.':'Select CV06 Side, CV07 Glow or CV08 Hybrid and enter your paid purchase order. Promotion availability is checked when you submit.',
  wait:pl?'2 godziny liczymy od zakupu w Google Play, nie od zgłoszenia. Pozostało:':'The 2-hour wait starts at your Google Play purchase, not your submission. Time remaining:',
  wait_hint:pl?'Możesz zamknąć stronę i wrócić później. Kod nie jest zarezerwowany: ponownie sprawdzimy zakup i dostępność puli.':'You can close this page and return later. No code is reserved: we will check the purchase and code availability again.',
  wait_done:pl?'Minęło 2 godziny od zakupu. Ponów weryfikację Cloudflare i wyślij zgłoszenie, aby ponownie sprawdzić zakup i dostępność kodów.':'The 2-hour wait has ended. Complete Cloudflare verification and submit to check your purchase and code availability again.',
@@ -62,7 +62,7 @@ $('#bogo-form').addEventListener('submit',async e=>{
  e.preventDefault();if(busy||waitState)return;
  if(!token){tell(msg.verification_failed);return}
  const order=$('#order').value.trim(),purchasedModel=$('#purchased').value,model=$('input[name="gift"]:checked')?.value;
- if(!/^GPA\.[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{5}$/.test(order)||!['CV06','CV07'].includes(purchasedModel)||!names[model]){tell(msg.invalid_request);return}
+ if(!/^GPA\.[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{5}$/.test(order)||!['CV06','CV07','CV08'].includes(purchasedModel)||!names[model]){tell(msg.invalid_request);return}
  busy=true;$('#bogo-form fieldset').disabled=true;$('#purchased').disabled=true;$('#order').disabled=true;$('#result').hidden=true;currentCode='';update();tell(pl?'Sprawdzamy zakup w Google Play…':'Verifying your Google Play purchase…',false);
  try{
   let recovery;try{recovery=await identity(purchasedModel,order)}catch{throw Error('storage')}
