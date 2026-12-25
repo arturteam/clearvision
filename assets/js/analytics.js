@@ -1,6 +1,9 @@
 (function () {
     "use strict";
 
+    // Keep privacy controls available in previews, without sending analytics.
+    const isLocalPreview = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+
     const MEASUREMENT_ID = "G-JRSDRDMQYS";
     const CONSENT_STORAGE_KEY = "clear_vision_analytics_consent";
     const CONSENT_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000;
@@ -28,7 +31,7 @@
     let currentConsent = null;
 
     window.dataLayer = window.dataLayer || [];
-    window.gtag = window.gtag || function () {
+    window.gtag = isLocalPreview ? function () {} : window.gtag || function () {
         window.dataLayer.push(arguments);
     };
 
@@ -80,7 +83,7 @@
     };
 
     const loadAnalytics = () => {
-        if (analyticsLoaded) return;
+        if (isLocalPreview || analyticsLoaded) return;
         analyticsLoaded = true;
 
         window.gtag("consent", "update", {
