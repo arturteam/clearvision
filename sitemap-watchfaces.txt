@@ -1,0 +1,16 @@
+https://arturteam.github.io/clearvision/cv01-essential.html
+https://arturteam.github.io/clearvision/pl/cv01-essential.html
+https://arturteam.github.io/clearvision/cv02-split-max.html
+https://arturteam.github.io/clearvision/pl/cv02-split-max.html
+https://arturteam.github.io/clearvision/cv03-split-focus.html
+https://arturteam.github.io/clearvision/pl/cv03-split-focus.html
+https://arturteam.github.io/clearvision/cv04-orbit.html
+https://arturteam.github.io/clearvision/pl/cv04-orbit.html
+https://arturteam.github.io/clearvision/cv05-edge.html
+https://arturteam.github.io/clearvision/pl/cv05-edge.html
+https://arturteam.github.io/clearvision/cv06-side.html
+https://arturteam.github.io/clearvision/pl/cv06-side.html
+https://arturteam.github.io/clearvision/cv07-glow.html
+https://arturteam.github.io/clearvision/pl/cv07-glow.html
+https://arturteam.github.io/clearvision/cv08-hybrid.html
+https://arturteam.github.io/clearvision/pl/cv08-hybrid.html
