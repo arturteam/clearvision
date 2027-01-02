@@ -1,0 +1,121 @@
+name: Notify search engines (IndexNow)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - 'pl/*.html'
+      - 'sitemap.xml'
+      - '.github/workflows/indexnow.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow-main
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Notify IndexNow after Pages deployment
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess, time, urllib.error, urllib.request
+          import xml.etree.ElementTree as ET
+          from urllib.parse import urlparse
+
+          BASE = "https://arturteam.github.io/clearvision/"
+          KEY = "54ea59fe25de36919bdd3f7917f0813d"
+          KEY_URL = BASE + KEY + ".txt"
+          NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          sitemap = ET.parse("sitemap.xml")
+          all_urls = sorted({n.text.strip() for n in sitemap.findall(".//s:loc", NS)
+                             if n.text and n.text.strip().startswith(BASE)})
+          if not all_urls or len(all_urls) > 100:
+              raise SystemExit("Unexpected sitemap URL count")
+          def local_path(url):
+              tail = url[len(BASE):]
+              return (tail + "index.html") if not tail or tail.endswith("/") else tail
+
+          changed = None
+          before = os.environ.get("BEFORE", "")
+          if os.environ.get("EVENT") == "push" and before and set(before) != {"0"}:
+              diff = subprocess.run(["git", "diff", "--name-only", before, "HEAD"],
+                                    capture_output=True, text=True)
+              if diff.returncode == 0:
+                  changed = set(diff.stdout.splitlines())
+          initial = changed is None or ".github/workflows/indexnow.yml" in changed
+          if initial or "sitemap.xml" in changed:
+              urls = all_urls
+          else:
+              urls = [url for url in all_urls if local_path(url) in changed]
+          if not urls:
+              print("No changed sitemap pages to notify.")
+              raise SystemExit(0)
+
+          def get(url):
+              request = urllib.request.Request(url, headers={"User-Agent": "ClearVision-IndexNow/1.0", "Cache-Control": "no-cache"})
+              with urllib.request.urlopen(request, timeout=12) as response:
+                  return response.read()
+
+          # The ownership file is public and deliberately contains only the verification key.
+          for attempt in range(18):
+              try:
+                  if get(KEY_URL).decode("utf-8").strip() == KEY:
+                      break
+              except (OSError, UnicodeError):
+                  pass
+              time.sleep(10)
+          else:
+              raise SystemExit("IndexNow verification file is not publicly available yet")
+
+          # If editing pages in a later push, wait until the changed HTML has reached Pages.
+          if not initial:
+              pending = [url for url in urls if local_path(url) in changed and pathlib.Path(local_path(url)).is_file()]
+              for attempt in range(12):
+                  still_pending = []
+                  for url in pending:
+                      try:
+                          expected = pathlib.Path(local_path(url)).read_bytes().replace(b"\r\n", b"\n")
+                          actual = get(url).replace(b"\r\n", b"\n")
+                          if expected != actual:
+                              still_pending.append(url)
+                      except OSError:
+                          still_pending.append(url)
+                  pending = still_pending
+                  if not pending:
+                      break
+                  time.sleep(10)
+              if pending:
+                  print("Pages still deploying; skipping stale URLs:", len(pending))
+                  urls = [url for url in urls if url not in pending]
+                  if not urls:
+                      raise SystemExit("No updated pages were publicly verifiable; retry manually after deployment")
+
+          payload = json.dumps({"host": urlparse(BASE).netloc, "key": KEY,
+                                "keyLocation": KEY_URL, "urlList": urls}).encode("utf-8")
+          request = urllib.request.Request("https://api.indexnow.org/indexnow", data=payload,
+                       headers={"Content-Type": "application/json; charset=utf-8",
+                                "User-Agent": "ClearVision-IndexNow/1.0"}, method="POST")
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  code = response.status
+          except urllib.error.HTTPError as error:
+              raise SystemExit(f"IndexNow refused the request: HTTP {error.code}")
+          if code not in (200, 202):
+              raise SystemExit(f"Unexpected IndexNow response: HTTP {code}")
+          print(f"IndexNow HTTP {code}; submitted {len(urls)} URLs. Indexing is not guaranteed.")
+          PY
